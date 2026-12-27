@@ -295,65 +295,136 @@ int AIPlayer::evaluateBoard(const Board& board) const {
 
 // [PERSON 4]
 // SRS 3.3: board default-constructed, pointers nullptr, exitRequested=false,
-// seed the random generator EXACTLY ONCE: srand(time(nullptr)).
+// [PERSON 4]
 Game::Game() : board(), player1(nullptr), player2(nullptr),
-               currentPlayer(nullptr), winner(nullptr), exitRequested(false) {
-    // TODO (Person 4): srand(static_cast<unsigned>(time(nullptr)));
+currentPlayer(nullptr), winner(nullptr), exitRequested(false) {
+    srand(static_cast<unsigned>(time(nullptr)));
 }
 
 // [PERSON 4]
-// SRS 3.4: delete player1 and player2 ONLY (once each, if not nullptr).
 Game::~Game() {
     deletePlayers();
 }
 
 // [PERSON 4]
-// helper: delete + set to nullptr, also reset currentPlayer and winner to nullptr.
 void Game::deletePlayers() {
-    // TODO (Person 4)
+    delete player1;
+    delete player2;
+    player1 = nullptr;
+    player2 = nullptr;
+    currentPlayer = nullptr;
+    winner = nullptr;
 }
 
 // [PERSON 4]
-// SRS 6.1: loop { showMenu(); if exitRequested -> print "Thanks for playing. Goodbye!" and return;
-// else loop { playRound(); displayResult(); ask "Play again? (y/n): " }
-// 'y'/'Y' replay with SAME players, 'n'/'N' back to menu, anything else ask again. }
 void Game::start() {
-    // TODO (Person 4)
+    while (true) {
+        showMenu();
+        if (exitRequested) {
+            cout << "Thanks for playing. Goodbye!" << endl;
+            return;
+        }
+
+        bool again = true;
+        while (again) {
+            playRound();
+            if (exitRequested) {
+                cout << "Thanks for playing. Goodbye!" << endl;
+                return;
+            }
+            board.display();
+            displayResult();
+
+            while (true) {
+                cout << "Play again? (y/n): ";
+                string answer;
+                if (!getline(cin, answer)) {
+                    exitRequested = true;
+                    cout << endl << "Thanks for playing. Goodbye!" << endl;
+                    return;
+                }
+                if (answer == "y" || answer == "Y") break;
+                if (answer == "n" || answer == "N") { again = false; break; }
+            }
+        }
+    }
 }
 
 // [PERSON 4]
-// private helper (SRS 6.1): reset board, currentPlayer = player1, then repeat
-// { board.display(); get a move (human or AI); checkGameEnd(); switchPlayer(); } until the game ends.
-// How to choose the handler (SRS 6.8):
-//   AIPlayer* ai = dynamic_cast<AIPlayer*>(currentPlayer);
-//   if (ai != nullptr) handleAIMove(ai); else handleHumanMove(currentPlayer);
-// Stop immediately if exitRequested becomes true (end of input).
 void Game::playRound() {
-    // TODO (Person 4)
+    reset();
+    while (true) {
+        board.display();
+
+        AIPlayer* ai = dynamic_cast<AIPlayer*>(currentPlayer);
+        if (ai != nullptr) handleAIMove(ai);
+        else               handleHumanMove(currentPlayer);
+
+        if (exitRequested) return;
+        if (checkGameEnd()) return;
+        switchPlayer();
+    }
 }
 
 // [PERSON 4]
-// SRS 6.2: print the exact menu, read a whole line, validate 1-4.
-// Invalid -> "Invalid choice. Please select 1-4." and re-prompt.
-// 1 -> setupPvP(), 2 -> setupPvC(EASY), 3 -> setupPvC(HARD), 4 -> exitRequested = true.
-// Delete old players before setting up a new mode. EOF -> exitRequested = true.
 void Game::showMenu() {
-    // TODO (Person 4)
+    cout << "TIC-TAC-TOE GAME\n"
+        << "================\n"
+        << "1. Player vs Player\n"
+        << "2. Player vs Computer (Easy)\n"
+        << "3. Player vs Computer (Hard)\n"
+        << "4. Exit\n\n";
+
+    while (true) {
+        cout << "Select game mode: ";
+        string line;
+        if (!getline(cin, line)) {
+            exitRequested = true;
+            return;
+        }
+
+        istringstream iss(line);
+        int choice;
+        string extra;
+        if (!(iss >> choice) || (iss >> extra) || choice < 1 || choice > 4) {
+            cout << "Invalid choice. Please select 1-4." << endl;
+            continue;
+        }
+
+        deletePlayers();
+        if (choice == 1) setupPvP();
+        else if (choice == 2) setupPvC(EASY);
+        else if (choice == 3) setupPvC(HARD);
+        else                  exitRequested = true;
+        return;
+    }
 }
 
 // [PERSON 4]
-// SRS 6.3
 void Game::setupPvP() {
-    // TODO (Person 4)
+    string name1, name2;
+    cout << "Enter name for Player 1 (X): ";
+    if (!getline(cin, name1)) { exitRequested = true; return; }
+    cout << "Enter name for Player 2 (O): ";
+    if (!getline(cin, name2)) { exitRequested = true; return; }
+
+    if (name1.empty()) name1 = "Player 1";
+    if (name2.empty()) name2 = "Player 2";
+
+    player1 = new HumanPlayer(name1, 'X');
+    player2 = new HumanPlayer(name2, 'O');
 }
 
 // [PERSON 4]
-// SRS 6.4
 void Game::setupPvC(Difficulty difficulty) {
-    (void)difficulty;
-    // TODO (Person 4)
-}
+    string name;
+    cout << "Enter your name (X): ";
+    if (!getline(cin, name)) { exitRequested = true; return; }
+    if (name.empty()) name = "Player 1";
 
+    player1 = new HumanPlayer(name, 'X');
+    player2 = new AIPlayer("Computer", 'O', difficulty);
+}
 // [PERSON 2]
 // SRS 6.5: never allocates or deletes anything.
 void Game::switchPlayer() {
