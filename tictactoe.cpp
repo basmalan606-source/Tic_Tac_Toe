@@ -139,47 +139,167 @@ Board::Board(int size) : grid(size, vector<char>(size, ' ')), size(size) {
 // Row line: row number, 3 spaces, cells separated by " | ".
 // Between rows: 2 spaces then ---+---+---  (repeat pattern for N columns).
 void Board::display() const {
-    // TODO (Person 1)
+    cout << "    ";
+
+    for (int col = 1; col <= size; col++)
+    {
+        cout << col;
+        if (col < size)
+        {
+            cout << "   ";
+        }
+    }
+    cout << endl;
+
+    for (int row = 0; row < size; row++)
+    {
+        cout << row + 1 << "   ";
+
+        for (int col = 0; col < size; col++)
+        {
+            cout << grid[row][col];
+            if (col < size - 1)
+            {
+                cout << " | ";
+            }
+        }
+        cout << endl;
+        if ( row < size - 1)
+        {
+            cout << "  ";
+            for (int col = 0; col < size; col++)
+            {
+                cout << "---";
+                if (col < size - 1)
+                {
+                    cout <<"+";
+                }
+            }
+            cout << endl;
+        }
+
+    }
 }
 
 // SRS 4.2: check bounds FIRST, then grid[row][col] == ' '.
 bool Board::isValidMove(int row, int col) const {
     (void)row; (void)col;
-    // TODO (Person 1)
-    return false;
+    if( row < 0 || row >= size || col < 0 || col >= size) 
+    {
+        return false;
+    }
+    return grid[row][col] == ' ';
 }
 
 // SRS 4.3: reuse isValidMove(); return false and change nothing if invalid.
 bool Board::makeMove(int row, int col, char symbol) {
     (void)row; (void)col; (void)symbol;
-    // TODO (Person 1)
-    return false;
+    if (!isValidMove(row, col))
+    {
+        return false;
+    }
+    grid[row][col] = symbol;
+    return true;
 }
 
 // SRS 4.4: rows, columns, main diagonal, anti-diagonal.
 // A line wins only if ALL cells == symbol. checkWin(' ') must NEVER return true.
 bool Board::checkWin(char symbol) const {
-    (void)symbol;
-    // TODO (Person 1)
-    return false;
+    if (symbol == ' ')
+    {
+        return false;
+    }
+
+    for (int row = 0; row < size; row++)
+    {
+        bool winRow = true;
+        for (int col = 0; col < size; col++)
+        {
+            if (grid[row][col] != symbol)
+            {
+                winRow = false;
+            }
+        }
+        if (winRow)
+        {
+            return true;
+        }
+    }
+
+    for (int col = 0; col < size; col++)
+    {
+        bool winCol = true;
+        for (int row = 0; row < size; row++)
+        {
+            if (grid[row][col] != symbol)
+            {
+                winCol = false;
+            }
+        }
+        if (winCol)
+        {
+            return true;
+        }
+    }
+
+    bool winDiagonal = true;
+    for (int i = 0; i < size; i++)
+    {
+        if(grid[i][i] != symbol)
+        {
+            winDiagonal = false;
+        }
+    }
+    if(winDiagonal)
+    {
+        return true;
+    }
+    bool winAntiDiagonal = true;
+     for (int i = 0; i < size; i++)
+     {
+        if(grid[i][size - 1 - i] != symbol)
+        {
+            winAntiDiagonal = false;
+        }
+     }
+
+    return winAntiDiagonal;
 }
 
 // SRS 4.5: true when no cell equals ' '.
 bool Board::isFull() const {
-    // TODO (Person 1)
-    return false;
+    for (int row = 0; row < size ; row++)
+    {
+        for (int col = 0; col < size ; col++)
+        {
+            if (grid[row][col] == ' ')
+            {
+                return false;
+            }
+        }
+    }
+    return true;
 }
 
 // SRS 4.6: out-of-range -> return ' ' (never read outside the vector).
 char Board::getCell(int row, int col) const {
     (void)row; (void)col;
-    // TODO (Person 1)
-    return ' ';
+    if( row < 0 || row >= size || col < 0 || col >= size) 
+    {
+        return ' ';
+    }
+    return grid[row][col];
 }
 
 // SRS 4.7: set every cell back to ' ' (do NOT reallocate / change size).
 void Board::reset() {
-    // TODO (Person 1)
+    for (int row = 0; row < size; row++)
+    {
+        for (int col = 0; col < size; col++)
+        {
+            grid[row][col] = ' ';
+        }
+    }
 }
 
 // SRS 4.8
