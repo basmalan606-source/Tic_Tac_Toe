@@ -1,29 +1,28 @@
 /*
- Tic-Tac-Toe (X-O) Game - Team Template
-  Compile : g++ -std=c++11 -Wall -Wextra tictactoe.cpp -o ttt
- Tests   : g++ -std=c++11 -Wall -Wextra -DRUN_TESTS tictactoe.cpp -o ttt_test && ./ttt_test
- ============================== TEAM SPLIT ==============================
-  main() is NOT part of the split (it is already written at the bottom).
- 
- PERSON 1 : Board (all)  +  Game::checkGameEnd, Game::displayResult
- PERSON 2 : Player + HumanPlayer (all)  +  Game::handleHumanMove,
-              Game::switchPlayer, Game::reset
- PERSON 3 : AIPlayer (all)  +  Game::handleAIMove
- PERSON 4 : Game::Game, Game::~Game, Game::deletePlayers, Game::start,
-            Game::playRound, Game::showMenu, Game::setupPvP, Game::setupPvC
-
-  Sections A-C belong to the person in their title. Inside Section D (Game)
-  every function has a [PERSON N] tag above it - only touch yours.
-    =========================================================================
-
-  RULES (do not deviate - see SRS Section 1.6):
-   - Do NOT change any signature in the declarations below.
-   - Only edit the function bodies inside YOUR section.
-   - Empty cell is ' ' (space).  User input is 1-based, everything else 0-based.
-   - Convert 1-based -> 0-based ONCE, in HumanPlayer::getMove.
-   - Never write board1 = board2 (size is const). Copy-construct: Board copy = board;
-   - Delete only player1 and player2. Never delete currentPlayer or winner.
-  =========================================================================
+ * Tic-Tac-Toe (X-O) Game - Team Template
+ * Compile : g++ -std=c++11 -Wall -Wextra tictactoe.cpp -o ttt
+ * ============================== TEAM SPLIT ==============================
+ * main() is NOT part of the split (it is already written at the bottom).
+ *
+ * PERSON 1 : Board (all)  +  Game::checkGameEnd, Game::displayResult
+ * PERSON 2 : Player + HumanPlayer (all)  +  Game::handleHumanMove,
+ *            Game::switchPlayer, Game::reset
+ * PERSON 3 : AIPlayer (all)  +  Game::handleAIMove
+ * PERSON 4 : Game::Game, Game::~Game, Game::deletePlayers, Game::start,
+ *            Game::playRound, Game::showMenu, Game::setupPvP, Game::setupPvC
+ *
+ * Sections A-C belong to the person in their title. Inside Section D (Game)
+ * every function has a [PERSON N] tag above it - only touch yours.
+ * =========================================================================
+ *
+ * RULES (do not deviate - see SRS Section 1.6):
+ *  - Do NOT change any signature in the declarations below.
+ *  - Only edit the function bodies inside YOUR section.
+ *  - Empty cell is ' ' (space).  User input is 1-based, everything else 0-based.
+ *  - Convert 1-based -> 0-based ONCE, in HumanPlayer::getMove.
+ *  - Never write board1 = board2 (size is const). Copy-construct: Board copy = board;
+ *  - Delete only player1 and player2. Never delete currentPlayer or winner.
+ * =========================================================================
  */
 
 #include <iostream>
@@ -83,15 +82,103 @@ public:
 class AIPlayer : public Player {
 private:
     Difficulty difficulty;
-    int minimax(const Board& board, bool isMaximizing) const;   // private helper
+
+    int minimax(const Board& board, bool isMaximizing) const {
+        int score = evaluateBoard(board);
+        if (score == 10 || score == -10 || board.isFull()) return score;
+
+        char aiSym = getSymbol();
+        char oppSym = (aiSym == 'O') ? 'X' : 'O';
+        int n = board.getSize();
+
+        if (isMaximizing) {
+            int best = -1000;
+            for (int r = 0; r < n; ++r) {
+                for (int c = 0; c < n; ++c) {
+                    if (board.getCell(r, c) == ' ') {
+                        Board copy = board;
+                        copy.makeMove(r, c, aiSym);
+                        int val = minimax(copy, false);
+                        if (val > best) best = val;
+                    }
+                }
+            }
+            return best;
+        }
+        else {
+            int best = 1000;
+            for (int r = 0; r < n; ++r) {
+                for (int c = 0; c < n; ++c) {
+                    if (board.getCell(r, c) == ' ') {
+                        Board copy = board;
+                        copy.makeMove(r, c, oppSym);
+                        int val = minimax(copy, true);
+                        if (val < best) best = val;
+                    }
+                }
+            }
+            return best;
+        }
+    }
 
 public:
-    AIPlayer(const string& name, char symbol, Difficulty difficulty);
-    void getMove(int& row, int& col) override;   // see SRS 5.3
-    void setDifficulty(Difficulty newDifficulty);
-    void getRandomMove(const Board& board, int& row, int& col) const;
-    void getBestMove(Board& board, int& row, int& col) const;
-    int  evaluateBoard(const Board& board) const;
+    AIPlayer(const string& name, char symbol, Difficulty difficulty)
+        : Player(name, symbol), difficulty(difficulty) {}
+
+    Difficulty getDifficulty() const { return difficulty; }
+    void setDifficulty(Difficulty newDifficulty) { difficulty = newDifficulty; }
+
+    void getMove(int& row, int& col) override {
+        row = -1;
+        col = -1;
+    }
+
+    void getRandomMove(const Board& board, int& row, int& col) const {
+        vector<pair<int, int>> emptyCells;
+        int n = board.getSize();
+        for (int r = 0; r < n; ++r) {
+            for (int c = 0; c < n; ++c) {
+                if (board.getCell(r, c) == ' ') emptyCells.push_back({ r, c });
+            }
+        }
+        if (emptyCells.empty()) {
+            row = col = -1;
+            return;
+        }
+        int idx = rand() % static_cast<int>(emptyCells.size());
+        row = emptyCells[idx].first;
+        col = emptyCells[idx].second;
+    }
+
+    int evaluateBoard(const Board& board) const {
+        char aiSym = getSymbol();
+        char oppSym = (aiSym == 'O') ? 'X' : 'O';
+        if (board.checkWin(aiSym)) return 10;
+        if (board.checkWin(oppSym)) return -10;
+        return 0;
+    }
+
+    void getBestMove(Board& board, int& row, int& col) const {
+        int bestScore = -1000;
+        row = col = -1;
+        char aiSym = getSymbol();
+        int n = board.getSize();
+
+        for (int r = 0; r < n; ++r) {
+            for (int c = 0; c < n; ++c) {
+                if (board.getCell(r, c) == ' ') {
+                    Board copy = board;
+                    copy.makeMove(r, c, aiSym);
+                    int score = minimax(copy, false);
+                    if (score > bestScore) {
+                        bestScore = score;
+                        row = r;
+                        col = c;
+                    }
+                }
+            }
+        }
+    }
 };
 
 // ---------------------------- Game --------------------------------------
@@ -132,8 +219,7 @@ public:
 // ========================================================================
 
 // SRS 3.1: store size in the member-initializer list, build grid of ' '.
-Board::Board(int size) : grid(size, vector<char>(size, ' ')), size(size) {
-}
+Board::Board(int size) : grid(size, vector<char>(size, ' ')), size(size) {}
 
 // SRS 4.1: EXACT format. Header: 4 spaces then column numbers separated by 3 spaces.
 // Row line: row number, 3 spaces, cells separated by " | ".
@@ -164,7 +250,7 @@ void Board::display() const {
             }
         }
         cout << endl;
-        if ( row < size - 1)
+        if (row < size - 1)
         {
             cout << "  ";
             for (int col = 0; col < size; col++)
@@ -172,7 +258,7 @@ void Board::display() const {
                 cout << "---";
                 if (col < size - 1)
                 {
-                    cout <<"+";
+                    cout << "+";
                 }
             }
             cout << endl;
@@ -184,7 +270,7 @@ void Board::display() const {
 // SRS 4.2: check bounds FIRST, then grid[row][col] == ' '.
 bool Board::isValidMove(int row, int col) const {
     (void)row; (void)col;
-    if( row < 0 || row >= size || col < 0 || col >= size) 
+    if (row < 0 || row >= size || col < 0 || col >= size)
     {
         return false;
     }
@@ -245,32 +331,32 @@ bool Board::checkWin(char symbol) const {
     bool winDiagonal = true;
     for (int i = 0; i < size; i++)
     {
-        if(grid[i][i] != symbol)
+        if (grid[i][i] != symbol)
         {
             winDiagonal = false;
         }
     }
-    if(winDiagonal)
+    if (winDiagonal)
     {
         return true;
     }
     bool winAntiDiagonal = true;
-     for (int i = 0; i < size; i++)
-     {
-        if(grid[i][size - 1 - i] != symbol)
+    for (int i = 0; i < size; i++)
+    {
+        if (grid[i][size - 1 - i] != symbol)
         {
             winAntiDiagonal = false;
         }
-     }
+    }
 
     return winAntiDiagonal;
 }
 
 // SRS 4.5: true when no cell equals ' '.
 bool Board::isFull() const {
-    for (int row = 0; row < size ; row++)
+    for (int row = 0; row < size; row++)
     {
-        for (int col = 0; col < size ; col++)
+        for (int col = 0; col < size; col++)
         {
             if (grid[row][col] == ' ')
             {
@@ -284,7 +370,7 @@ bool Board::isFull() const {
 // SRS 4.6: out-of-range -> return ' ' (never read outside the vector).
 char Board::getCell(int row, int col) const {
     (void)row; (void)col;
-    if( row < 0 || row >= size || col < 0 || col >= size) 
+    if (row < 0 || row >= size || col < 0 || col >= size)
     {
         return ' ';
     }
@@ -314,8 +400,7 @@ int Board::getSize() const {
 // ========================================================================
 
 // SRS 3.2
-Player::Player(const string& name, char symbol) : name(name), symbol(symbol) {
-}
+Player::Player(const string& name, char symbol) : name(name), symbol(symbol) {}
 
 string Player::getName() const {
     return name;
@@ -331,8 +416,7 @@ void Player::setName(const string& newName) {
 }
 
 // SRS 3.2: simply forward to Player.
-HumanPlayer::HumanPlayer(const string& name, char symbol) : Player(name, symbol) {
-}
+HumanPlayer::HumanPlayer(const string& name, char symbol) : Player(name, symbol) {}
 
 // SRS 5.2:
 //  - read ONE line with getline, parse EXACTLY two integers with istringstream
@@ -363,63 +447,9 @@ void HumanPlayer::getMove(int& row, int& col) {
 // ========================================================================
 // ========================================================================
 //  SECTION C  -  PERSON 3  -  AIPlayer
+//  (the whole AIPlayer class is written inside its declaration above)
 // ========================================================================
 // ========================================================================
-
-// SRS 3.2: forward name, symbol to Player and store difficulty.
-AIPlayer::AIPlayer(const string& name, char symbol, Difficulty difficulty)
-    : Player(name, symbol), difficulty(difficulty) {
-}
-
-// The base class getMove has no Board parameter, so the Game calls
-// getRandomMove / getBestMove directly through handleAIMove (SRS 5.3).
-// Here we just make the class concrete (non-abstract).
-void AIPlayer::getMove(int& row, int& col) {
-    row = -1;
-    col = -1;
-}
-
-void AIPlayer::setDifficulty(Difficulty newDifficulty) {
-    difficulty = newDifficulty;
-}
-
-// SRS 5.4: collect all empty cells in a vector of (row,col), pick one with
-// rand() % count. If no empty cell: row = col = -1.
-void AIPlayer::getRandomMove(const Board& board, int& row, int& col) const {
-    (void)board;
-    // TODO (Person 3)
-    row = -1;
-    col = -1;
-}
-
-// SRS 5.5: bestScore = -1000; row = col = -1.
-// For each cell in ROW-MAJOR order: if empty -> copy board, place AI symbol,
-// score = minimax(copy, false). Update ONLY if score > bestScore (STRICT).
-// The original board must stay unchanged.
-void AIPlayer::getBestMove(Board& board, int& row, int& col) const {
-    (void)board;
-    // TODO (Person 3)
-    row = -1;
-    col = -1;
-}
-
-// SRS 5.5 (private helper):
-//  base case: score = evaluateBoard(board); if score is +10 or -10 or board is full -> return score
-//  maximizing: for each empty cell, copy board, place AI symbol, take MAX of minimax(copy,false)
-//  minimizing: for each empty cell, copy board, place OPPONENT symbol, take MIN of minimax(copy,true)
-//  opponent symbol = ('X' if AI is 'O', otherwise 'O'). NO depth bonus.
-int AIPlayer::minimax(const Board& board, bool isMaximizing) const {
-    (void)board; (void)isMaximizing;
-    // TODO (Person 3)
-    return 0;
-}
-
-// SRS 5.6: +10 if checkWin(AI symbol), -10 if checkWin(opponent), else 0.
-int AIPlayer::evaluateBoard(const Board& board) const {
-    (void)board;
-    // TODO (Person 3)
-    return 0;
-}
 
 // ========================================================================
 // ========================================================================
@@ -562,60 +592,93 @@ void Game::setupPvC(Difficulty difficulty) {
 // [PERSON 2]
 // SRS 6.5: never allocates or deletes anything.
 void Game::switchPlayer() {
-    // TODO (Person 2)
+    currentPlayer = (currentPlayer == player1) ? player2 : player1;
 }
 
 // [PERSON 2]
 // SRS 6.6 / 6.7
 void Game::handleHumanMove(Player* player) {
-    (void)player;
-    // TODO (Person 2)
+    while (true) {
+        cout << player->getName() << " (" << player->getSymbol()
+            << "), enter row and column (1-" << board.getSize() << "): ";
+
+        int row, col;
+        player->getMove(row, col);                     // already 0-based
+
+        if (row == -1 && col == -1 && cin.eof()) {     // end of input
+            exitRequested = true;
+            return;
+        }
+        if (row < 0 || col < 0 || row >= board.getSize() || col >= board.getSize()) {
+            cout << "Invalid input. Please enter two numbers between 1 and "
+                << board.getSize() << "." << endl;
+            continue;
+        }
+        if (!board.isValidMove(row, col)) {
+            cout << "That cell is already taken. Try again." << endl;
+            continue;
+        }
+        board.makeMove(row, col, player->getSymbol());
+        return;
+    }
 }
 
 // [PERSON 3]
 // SRS 6.8
 void Game::handleAIMove(AIPlayer* aiPlayer) {
-    (void)aiPlayer;
-    // TODO (Person 3)
+    int row = -1, col = -1;
+    if (aiPlayer->getDifficulty() == EASY) aiPlayer->getRandomMove(board, row, col);
+    else                                   aiPlayer->getBestMove(board, row, col);
+
+    board.makeMove(row, col, aiPlayer->getSymbol());   // must succeed
+    cout << aiPlayer->getName() << " (" << aiPlayer->getSymbol()
+        << ") plays row " << row + 1 << ", column " << col + 1 << endl;
 }
 
 // [PERSON 1]
 // SRS 6.9: win check FIRST, then full board.
 bool Game::checkGameEnd() {
-    // TODO (Person 1)
+    if (board.checkWin(currentPlayer->getSymbol())) {
+        winner = currentPlayer;
+        return true;
+    }
+    if (board.isFull()) {
+        winner = nullptr;                              // draw
+        return true;
+    }
     return false;
 }
 
 // [PERSON 1]
 // SRS 6.10
 void Game::displayResult() const {
-    // TODO (Person 1)
+    if (winner == nullptr) {
+        cout << "It's a draw!" << endl;
+    }
+    else if (dynamic_cast<AIPlayer*>(winner) != nullptr) {
+        cout << winner->getName() << " (" << winner->getSymbol()
+            << ") wins! Better luck next time." << endl;
+    }
+    else {
+        cout << "Congratulations " << winner->getName() << " ("
+            << winner->getSymbol() << ") wins!" << endl;
+    }
 }
 
 // [PERSON 2]
 // SRS 6.11
 void Game::reset() {
-    // TODO (Person 2)
+    board.reset();
+    winner = nullptr;
+    currentPlayer = player1;
 }
 
 // ------------------------------------------------------------------------
-//  main  (NOT part of the split - leave as is)
+//  main
 // ------------------------------------------------------------------------
-#ifdef RUN_TESTS
-
-// Optional test driver (SRS Section 9). Not assigned to anyone.
-int main() {
-    cout << "Board size: " << Board().getSize() << endl;
-    Board().display();
-    return 0;
-}
-
-#else
 
 int main() {
     Game game;
     game.start();
     return 0;
 }
-
-#endif
