@@ -341,9 +341,23 @@ HumanPlayer::HumanPlayer(const string& name, char symbol) : Player(name, symbol)
 //  - bad format (not exactly two integers)  -> row = col = -1
 //  - end-of-file (getline fails)            -> row = col = -1
 void HumanPlayer::getMove(int& row, int& col) {
-    // TODO (Person 2)
     row = -1;
     col = -1;
+
+    string line;
+    if (!getline(cin, line))
+    {
+        return;
+    }
+
+    istringstream input(line);
+    int r, c;
+    string extra;
+    if (input >> r >> c && !(input >> extra))
+    {
+        row = r - 1;
+        col = c - 1;
+    }
 }
 
 // ========================================================================
